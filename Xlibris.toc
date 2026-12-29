@@ -1,9 +1,8 @@
 ## Interface: 16001
-## Title: |cff7ba7e6X|rlibris
+## Title: |cff7ba7e6Xlibris|r
 ## Notes: The shared shelf for Xpariah's addons: one look, one window, a switch for each.
 ## Author: Xpariah
 ## Version: 0.1.0
-## Category: Miscellaneous
 ## IconTexture: Interface\AddOns\Xlibris\Media\Textures\Logo64
 ## X-Xlibris-Accent: 7BA7E6
 ## X-Xlibris-Logo: Logo

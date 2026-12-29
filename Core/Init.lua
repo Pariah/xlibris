@@ -1,5 +1,7 @@
 -- Xlibris: the host for Xpariah's addons. It owns the shared look (Kit/), the rail and the Shelf window (UI/), and this
 -- registry. A module is a normal addon that says so in its TOC:
+--   ## Title: |cff7ba7e6Xlibris|r Scrubline     the Shelf and the rail leave the prefix out
+--   ## Group: Xlibris              sits under Xlibris in the game's addon list
 --   ## Dependencies: Xlibris
 --   ## X-Xlibris: module
 --   ## X-Xlibris-Accent: 5FD3C8     its accent colour
@@ -82,6 +84,7 @@ function Module:Open()
 end
 
 local function Plain(s) return (s:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+local function ShortTitle(s) return (Plain(s):gsub("^Xlibris%s+", "")) end
 
 function X.Hex(h, a)
     return { tonumber(h:sub(1, 2), 16) / 255, tonumber(h:sub(3, 4), 16) / 255, tonumber(h:sub(5, 6), 16) / 255, a or 1 }
@@ -106,7 +109,7 @@ function X.Modules()
         local key = C_AddOns.GetAddOnInfo(i)
         if Meta(key, "X-Xlibris") == "module" then
             list[#list + 1] = setmetatable({
-                key = key, title = Plain(Meta(key, "Title") or key), notes = Plain(Meta(key, "Notes") or ""),
+                key = key, title = ShortTitle(Meta(key, "Title") or key), notes = Plain(Meta(key, "Notes") or ""),
                 version = Meta(key, "Version"), slash = Meta(key, "X-Xlibris-Slash"), accent = X.AccentOf(key),
                 logo = X.LogoOf(key), wasOn = EnabledFor(key, true),
             }, Module)
