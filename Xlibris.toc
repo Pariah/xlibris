@@ -1,0 +1,21 @@
+## Interface: 16001
+## Title: |cff7ba7e6X|rlibris
+## Notes: The shared shelf for Xpariah's addons: one look, one window, a switch for each.
+## Author: Xpariah
+## Version: 0.1.0
+## Category: Miscellaneous
+## IconTexture: Interface\AddOns\Xlibris\Media\Textures\Logo64
+## X-Xlibris-Accent: 7BA7E6
+## X-Xlibris-Logo: Logo
+
+# The registry: finds modules by their TOC tags, opens them, turns them on and off
+Core\Init.lua
+
+# The kit every module builds its UI from
+Kit\Theme.lua
+Kit\Widgets.lua
+Kit\Window.lua
+
+# The rail beside every module's window, and Xlibris's own window
+UI\Rail.lua
+UI\Shelf.lua
