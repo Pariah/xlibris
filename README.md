@@ -8,8 +8,8 @@ The shared shelf for Xpariah's WoW Forever addons: one look, one window style, a
 - **Kit**: the fonts, theme, widgets and window frame the modules are built from.
 
 Modules: [Fuse Box](https://github.com/Pariah/fuse-box), [Letterknife](https://github.com/Pariah/letterknife), Mimeo,
-Placecard, Scrubline, Snackrun and Tallymark need Xlibris to run. EUI Pariah is listed when both are installed. Each keeps
-its own settings and its own commands.
+[Oddments](https://github.com/Pariah/oddments), Placecard, Scrubline, Snackrun and Tallymark need Xlibris to run. EUI Pariah is listed when both are installed.
+Each keeps its own settings and its own commands.
 
 ## Install
 
