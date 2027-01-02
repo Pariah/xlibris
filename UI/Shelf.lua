@@ -1,4 +1,4 @@
--- Xlibris's own window: the Shelf (every module, what it does, Open, its switch) and About. /xl.
+-- Xlibris's own window: the Shelf (every module, what it does, Open, its switch), the launcher's settings and About. /xl.
 local ADDON, X = ...
 local T = X.Theme(ADDON)
 local W = X.Widgets(T, "Xlibris")
@@ -10,10 +10,12 @@ local ROW_H, ROW_TOP, ROW_BOTTOM = 66, 14, 13
 local TEXT_X = INNER + 28 + 16
 local PAGES = {
     { key = "shelf", name = "Shelf", icon = "Shelf" },
+    { key = "launcher", name = "Launcher", icon = "Launcher" },
     { key = "about", name = "About", icon = "About" },
 }
 local HEADS = {
     shelf = { "Shelf", "Everything on it, and a switch for each." },
+    launcher = { "Launcher", "Left-click the icon for the Shelf, right-click for your addons. Drag it anywhere." },
     about = { "About", "One look and one window for Xpariah's addons." },
 }
 
@@ -140,6 +142,98 @@ function Shelf.Refresh(page)
 end
 
 --------------------------------------------------------------------------------
+-- Launcher settings (the launcher itself is UI/Launcher.lua)
+--------------------------------------------------------------------------------
+local Launcher = {}
+local SET_H, MOST = 60, 12
+
+function Launcher.Build(page, ctx)
+    local scroll = W.Scroll(page)
+    scroll:SetPoint("TOPLEFT")
+    scroll:SetPoint("BOTTOMRIGHT")
+    local body = scroll.content
+    body:SetWidth(ctx.width)
+    local width = ctx.width - PAD_L - PAD_R
+    page.rows = {}
+    local y, card, n = -22, nil, 0
+
+    local function Section(i, text)
+        y = Heading(body, y, i, text)
+        card, n = W.Card(body), 0
+        card:SetPoint("TOPLEFT", PAD_L, y)
+    end
+    local function Close()
+        card:SetSize(width, n * SET_H)
+        y = y - n * SET_H - 26
+    end
+    local function Setting(key, name, desc)
+        local row = CreateFrame("Button", nil, card)
+        row:SetPoint("TOPLEFT", 0, -n * SET_H)
+        row:SetSize(width, SET_H)
+        n = n + 1
+        if n > 1 then W.RowRule(row, ctx.px) end
+        row.label = T.Text(row, "semibold", 13, C.label)
+        row.label:SetPoint("TOPLEFT", INNER, -13)
+        row.label:SetText(name)
+        row.desc = T.Text(row, "medium", 11.5, C.dim)
+        row.desc:SetPoint("TOPLEFT", row.label, "BOTTOMLEFT", 0, -4)
+        row.desc:SetText(desc)
+        page.rows[key] = row
+        return row
+    end
+    local function Toggle(key, name, desc)
+        local row = Setting(key, name, desc)
+        row.switch = W.Switch(row)
+        row.switch:SetPoint("RIGHT", -INNER, 0)
+        row:SetScript("OnClick", function()
+            X.Launcher.Set(key, not X.Launcher.Get(key))
+            X.shelf:Rebuild()
+        end)
+        row:SetScript("OnEnter", function(self) self.label:SetTextColor(T.RGBA(C.text)) end)
+        row:SetScript("OnLeave", function(self) self.label:SetTextColor(T.RGBA(C.label)) end)
+        function row:Refresh() self.switch:SetOn(X.Launcher.Get(key)) end
+    end
+    local function Pick(key, name, desc, options, get, set)
+        local row = Setting(key, name, desc)
+        row.seg = W.Segmented(row, options, get or function() return X.Launcher.Get(key) end, function(v)
+            if set then set(v) else X.Launcher.Set(key, v) end
+            X.shelf:Rebuild()
+        end)
+        row.seg:SetPoint("RIGHT", -INNER, 0)
+        function row:Refresh() self.seg:Refresh() end
+        return row
+    end
+
+    Section(1, "Icon")
+    Toggle("shown", "Show the icon", "It floats on its own. /xl works either way.")
+    Pick("size", "Size", "The icon, and the logos that pop out of it.",
+        { { "small", "Small" }, { "medium", "Medium" }, { "large", "Large" } })
+    Close()
+    Section(2, "Your addons")
+    Pick("side", "Opens to the", "Swaps sides when it won't fit on the screen.", { { "left", "Left" }, { "right", "Right" } })
+    Pick("by", "Set the number of", "The other one follows from how many addons you have.",
+        { { "rows", "Rows" }, { "columns", "Columns" } })
+    local counts = {}
+    for i = 1, math.max(1, math.min(#X.Modules(), MOST)) do counts[i] = { i, tostring(i) } end
+    local count = Pick("count", "Rows", "", counts,
+        function() return math.min(X.Launcher.Get(X.Launcher.Get("by")), #counts) end,
+        function(v) X.Launcher.Set(X.Launcher.Get("by"), v) end)
+    function count:Refresh()
+        local rows = X.Launcher.Get("by") == "rows"
+        self.label:SetText(rows and "Rows" or "Columns")
+        self.desc:SetText(rows and "How many logos down." or "How many logos across.")
+        self.seg:Refresh()
+    end
+    Toggle("names", "Names", "Under each logo, or beside it in a single column.")
+    Close()
+    scroll:SetContentHeight(-y)
+end
+
+function Launcher.Refresh(page)
+    for _, row in pairs(page.rows) do row:Refresh() end
+end
+
+--------------------------------------------------------------------------------
 -- About
 --------------------------------------------------------------------------------
 local About = {}
@@ -188,7 +282,7 @@ function About.Refresh() end
 --------------------------------------------------------------------------------
 -- Window
 --------------------------------------------------------------------------------
-local BUILDERS = { shelf = Shelf, about = About }
+local BUILDERS = { shelf = Shelf, launcher = Launcher, about = About }
 
 local win = W.Window({
     global = "XlibrisWindow", width = 1000, height = 640,
@@ -198,6 +292,13 @@ local win = W.Window({
         for _, pg in ipairs(PAGES) do BUILDERS[pg.key].Build(O.pages[pg.key], ctx) end
         O.reload = W.Button(O.foot, "Reload UI", { style = "primary", height = 28, onClick = function() ReloadUI() end })
         O.reload:SetPoint("RIGHT", -28, 0)
+        W.Confirm(O.resetPage, "Reset page", "Sure? Reset", function()
+            X.Launcher.Reset()
+            O:Rebuild()
+        end)
+        O.resetPage:HookScript("OnEnter", function(self)
+            W.Tip(self, "Every launcher setting back to its default, and the icon back where it started.")
+        end)
         function O:Rebuild()
             if not self:IsShown() then return end
             local index = self:Paint(self.page)
@@ -211,12 +312,15 @@ local win = W.Window({
                 if m:Pending() then pending = pending + 1 end
             end
             self.nav[1].count:SetText(("%d / %d"):format(on, #X.Modules()))
-            self.reload:SetShown(pending > 0)
-            self.hint:SetText(pending > 0 and "Reload the UI to finish the change." or "Xlibris · MIT")
+            local settings = self.page == "launcher" -- Reset page sits where Reload UI does
+            self.resetPage:SetShown(settings)
+            self.reload:SetShown(pending > 0 and not settings)
+            self.hint:SetText(settings and "Changes apply at once." or pending > 0 and "Reload the UI to finish the change." or "Xlibris · MIT")
             BUILDERS[self.page].Refresh(self.pages[self.page])
         end
         function O:Open(key)
             self.page = BUILDERS[key] and key or "shelf"
+            self.resetPage:Disarm()
             self:Rebuild()
         end
         O:SetScript("OnShow", function(self) T.Repixel(self) end)

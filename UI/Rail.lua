@@ -31,6 +31,14 @@ local function PlaceOver(frame, other)
     frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left * k, top * k)
 end
 
+-- Opens a module. Its window takes the place of ours when it has the rail; one whose settings live in someone else's
+-- window (EUI Pariah) would leave ours open behind it, so that is closed here.
+function X.OpenModule(m)
+    local before = shown
+    m:Open()
+    if before and before:IsShown() and not m.attached then before:Hide() end
+end
+
 function X.Attach(addon, frame, T)
     local C = T.C
     local rail = CreateFrame("Frame", nil, frame)
@@ -92,11 +100,7 @@ function X.Attach(addon, frame, T)
     rail.home = home
     for _, m in ipairs(X.Modules()) do
         if m:CanOpen() then
-            Add(m.key, m, m.title, function()
-                m:Open()
-                -- a module whose settings live in someone else's window (EUI Pariah) leaves ours open behind it
-                if shown == frame and frame:IsShown() and not m.attached then frame:Hide() end
-            end)
+            Add(m.key, m, m.title, function() X.OpenModule(m) end)
         end
         if m.key == addon then m.attached = true end
     end
